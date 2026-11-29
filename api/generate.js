@@ -12,7 +12,9 @@ export default async function handler(req,res){
   if(!raw)return send(res,401,{error:'Sesi berakhir. Silakan masuk lagi.'})
   const sess=JSON.parse(raw)
   const b=await body(req)
-  const {type,topic,matkul,soal=[],doc=null,fm=null}=b
+  const {type,doc=null,fm=null}=b
+  const topic=String(b.topic||'').slice(0,300),matkul=String(b.matkul||'').slice(0,120)
+  const soal=Array.isArray(b.soal)?b.soal.slice(0,30):[]
   const key=process.env.GROQ_API_KEY
   if(!key)return send(res,500,{error:'GROQ_API_KEY belum diset'})
 
@@ -41,18 +43,21 @@ export default async function handler(req,res){
   const prompt=`Tulis ${laprak?'laporan praktikum':'makalah'} berbahasa Indonesia baku untuk mata kuliah "${matkul}" dengan topik "${topic}".
 Balas HANYA JSON: {"sec":{${keys}},"soal":[...]}. Semua nilai berupa string.
 "soal" berisi ${soal.length} string, urut sesuai input: ${laprak?'penjelasan singkat cara kerja program berdasarkan source code':'isi pembahasan sub-bab'}.
-Daftar pustaka: satu referensi per baris, hanya buku/sumber yang benar-ada dan kamu yakin; kalau ragu, kosongkan.
+Daftar pustaka: satu referensi per baris, hanya buku/sumber yang benar-benar ada dan kamu yakin; kalau ragu, kosongkan.
 Input: ${JSON.stringify(soal)}`
   try{
     const r=await fetch('https://api.groq.com/openai/v1/chat/completions',{method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${key}`},body:JSON.stringify({model:'openai/gpt-oss-120b',response_format:{type:'json_object'},messages:[{role:'user',content:prompt}]})})
     if(!r.ok){const e=await r.text();await release(held);return send(res,502,{error:String(e).slice(0,160)})}
     const g=await r.json()
-    const d=JSON.parse(g.choices[0].message.content)
+    const ai=JSON.parse(g.choices[0].message.content)
+    const asText=v=>Array.isArray(v)?v.join('\n'):String(v??'')
+    const base=doc&&typeof doc==='object'&&!Array.isArray(doc)?doc:{type,c:{matkul},topic,soal:soal.map(q=>({j:q.judul||'',d:q.deskripsi||'',code:q.code||'',imgs:[],t:''}))}
+    const saved={...base,sec:{...(base.sec||{}),...(ai.sec||{})},soal:(base.soal||[]).map((q,i)=>({...q,t:asText(ai.soal?.[i]??q.t)}))}
     const id=randomUUID()
-    await push('history',JSON.stringify({id,at:Date.now(),user:sess.n,admin:!!sess.a,type,topic,matkul,tok:Number(g.usage?.total_tokens)||0,d:sess.d||'',done:false,doc,fm}))
+    await push('history',JSON.stringify({id,at:Date.now(),user:sess.n,admin:!!sess.a,type,topic,matkul,tok:Number(g.usage?.total_tokens)||0,d:sess.d||'',done:false,doc:saved,fm}))
     await trim('history',0,199)
     sukses=true
-    send(res,200,{...d,id})
+    send(res,200,{...ai,id})
   }catch(e){
     if(!sukses)await release(held)
     send(res,502,{error:'Respons AI bukan JSON valid: '+e.message})

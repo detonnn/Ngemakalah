@@ -8,9 +8,9 @@ test('daftar isi memuat judul, titik, dan nomor halaman', () => {
   S.soal=[{id:1,j:'Sub bab',d:'',code:'',imgs:[],t:'Isi'}]
   FM.numFrom='cover'
   const toc=model().filter(b=>b.t==='toc')
-  assert.deepEqual(toc.slice(0,2).map(e=>[e.x,e.page]),[['Kata Pengantar',1],['Daftar Isi',2]])
-  assert.equal(toc.find(e=>e.x==='BAB I PENDAHULUAN').page,3)
-  assert.equal(toc.find(e=>e.x==='BAB II PEMBAHASAN').page,4)
+  assert.deepEqual(toc.slice(0,2).map(e=>[e.x,e.page]),[['Kata Pengantar',2],['Daftar Isi',3]])
+  assert.equal(toc.find(e=>e.x==='BAB I PENDAHULUAN').page,4)
+  assert.equal(toc.find(e=>e.x==='BAB II PEMBAHASAN').page,5)
 })
 
 test('nomor halaman mulai ulang di isi kalau diatur demikian', () => {

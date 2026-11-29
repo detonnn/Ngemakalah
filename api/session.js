@@ -1,4 +1,4 @@
-import {randomBytes} from 'node:crypto'
+import {randomBytes,timingSafeEqual} from 'node:crypto'
 import {body,send,get,set,del,sessionOf} from '../server/store.js'
 
 export default async function handler(req,res){
@@ -23,7 +23,12 @@ export default async function handler(req,res){
   if('adminPassword' in b){
     // Password dev default hanya dipakai saat tidak production; production wajib ADMIN_PASSWORD.
     const pwd=process.env.ADMIN_PASSWORD||(process.env.NODE_ENV!=='production'?'admin':'')
-    if(!pwd||b.adminPassword!==pwd)return send(res,401,{error:'Password admin salah'})
+    const ip=String(req.headers?.['x-forwarded-for']||req.socket?.remoteAddress||'?').split(',')[0].trim(),rk='rl:admin:'+ip
+    const fails=Number(await get(rk))||0
+    if(fails>=5)return send(res,429,{error:'Terlalu banyak percobaan. Coba lagi sekitar 15 menit.'})
+    const x=Buffer.from(String(b.adminPassword)),y=Buffer.from(pwd)
+    if(!pwd||x.length!==y.length||!timingSafeEqual(x,y)){await set(rk,String(fails+1),900);return send(res,401,{error:'Password admin salah'})}
+    await del(rk)
     await set('sess:'+t,JSON.stringify({n:'admin',a:true}),7*86400)
     return send(res,200,{token:t,name:'admin',admin:true})
   }

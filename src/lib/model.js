@@ -35,17 +35,17 @@ export function model(){
     H(B,'c','DAFTAR PUSTAKA',1,1);P(B,'pustaka','Satu baris satu referensi','ref');
   }
   B[0].body=true;
-  const restart=FM.numFrom==='isi',front=2+(g?1:0);
-  B.forEach(b=>b.page+=restart?0:front);
+  const restart=FM.numFrom==='isi',front=restart?0:3+(g?1:0); // sampul = hal. 1
+  B.forEach(b=>b.page+=front);
 
   page=0;
   H(F,'c','Kata Pengantar',0,1);P(F,'pengantar','Kata pengantar');
   F.push({t:'s',x:`${S.c.kota||'[Kota]'}, ${tgl()}\n\n${S.c.nama||'[Nama]'}`,al:'r'});
   H(F,'c','Daftar Isi',0,1);
   [
-    {x:'Kata Pengantar',page:restart?'':1},
-    {x:'Daftar Isi',page:restart?'':2},
-    ...(g?[{x:'Daftar Gambar',page:restart?'':3}]:[]),
+    {x:'Kata Pengantar',page:restart?'':2},
+    {x:'Daftar Isi',page:restart?'':3},
+    ...(g?[{x:'Daftar Gambar',page:restart?'':4}]:[]),
     ...B.filter(b=>b.toc&&b.x).map(b=>({x:b.x,page:b.page}))
   ].forEach(e=>F.push({t:'toc',x:e.x,page:e.page}));
   if(g){H(F,'c','Daftar Gambar',0,1);imgs.forEach(r=>F.push(r))}

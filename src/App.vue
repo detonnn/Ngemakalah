@@ -34,7 +34,7 @@ function switchAccount(){
 }
 const ps=document.createElement('style');document.head.append(ps)
 watchEffect(()=>{const n=`{content:counter(page);font-family:"${FM.font}";font-size:${FM.size}pt}`,z='{content:none}'
-  ps.textContent=`@page{size:${PAPER[FM.paper].css};margin:${FM.mt}cm ${FM.mr}cm ${FM.mb}cm ${FM.ml}cm;@bottom-center${FM.pageNum==='bc'?n:z}@bottom-right${FM.pageNum==='br'?n:z}}`})
+  ps.textContent=`@page{size:${PAPER[FM.paper].css};margin:${FM.mt}cm ${FM.mr}cm ${FM.mb}cm ${FM.ml}cm;@bottom-center${FM.pageNum==='bc'?n:z}@bottom-right${FM.pageNum==='br'?n:z}}@page :first{@bottom-center{content:none}@bottom-right{content:none}}`})
 </script>
 <template>
 <div class="min-h-screen bg-page text-ink">

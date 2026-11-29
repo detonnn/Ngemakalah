@@ -67,10 +67,10 @@ test('limit 24 jam per perangkat, admin lolos, history hanya admin', async () =>
 })
 
 test('selesai saat unduh tercatat di history dan mengunci kuota 24 jam', async () => {
-  okFetch()
+  global.fetch = async () => ({ok:true,json:async()=>({choices:[{message:{content:'{"sec":{"pustaka":"Referensi lengkap"},"soal":["Isi pembahasan lengkap"]}'}}]})})
   const at = await adminToken()
   const rt = await userToken('Rani','dev-e')
-  const genReq = (topic,token=rt) => req('POST',{type:'makalah',topic,soal:[]},token)
+  const genReq = (topic,token=rt) => req('POST',{type:'makalah',topic,soal:[{judul:'Sub bab',deskripsi:'',code:''}]},token)
 
   const gen = res(); await generate(genReq('Topik E'),gen)
   assert.equal(gen.statusCode,200)
@@ -85,7 +85,10 @@ test('selesai saat unduh tercatat di history dan mengunci kuota 24 jam', async (
   assert.equal(done.statusCode,200)
 
   const rows = res(); await history(req('GET',{},at),rows)
-  assert.equal(data(rows).items.find(r=>r.id===id).done,true)
+  const row = data(rows).items.find(r=>r.id===id)
+  assert.equal(row.done,true)
+  assert.equal(row.doc.sec.pustaka,'Referensi lengkap')
+  assert.equal(row.doc.soal[0].t,'Isi pembahasan lengkap')
 
   const baru = await userToken('Rani','dev-baru')
   const lagi = res(); await generate(genReq('Topik F',baru),lagi)

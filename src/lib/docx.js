@@ -33,7 +33,7 @@ export async function exportDocx(){
         spacing:{line:Math.round(FM.line*240),after:FM.after*20},
         children:b.page===''?[run(b.x)]:[run(b.x),new D.TextRun({children:[new D.Tab(),String(b.page)],font:F,size:FM.size*2})]}))
     }
-    else if(b.t=='code'){b.x.split('\n').forEach(l=>ch.push(P(l,{f:'Courier New',s:FM.code*2,a:A.LEFT,l:240,af:0})));ch.push(P('',{af:120}))}
+    else if(b.t=='code'){b.x.split('\n').forEach(l=>ch.push(P(l.replace(/\t/g,'    '),{f:'Courier New',s:FM.code*2,a:A.LEFT,l:240,af:0})));ch.push(P('',{af:120}))}
     else if(b.t=='img'){ch.push(new D.Paragraph({alignment:A.CENTER,spacing:{before:120,after:60},children:[await img(b.src,380)]}));ch.push(P(`Gambar ${b.n}. ${b.cap}`,{a:A.CENTER,s:FM.size*2-2}))}
     else{
       const al=b.al=='r'?A.RIGHT:AL[FM.align],ls=b.x.split('\n').filter(l=>l.trim()||b.t=='s');
@@ -53,6 +53,6 @@ export async function exportDocx(){
   });
   const doc=new D.Document({sections});
   const blob=await D.Packer.toBlob(doc),a=document.createElement('a');
-  a.href=URL.createObjectURL(blob);a.download=(L?'laprak':'makalah')+'-'+(S.c.nim||'dokumen')+'.docx';a.click();URL.revokeObjectURL(a.href);
+  a.href=URL.createObjectURL(blob);a.download=(L?'laprak':'makalah')+'-'+(S.c.nim||'dokumen')+'.docx';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
 }
 

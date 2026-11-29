@@ -2,9 +2,15 @@
 import {ref,computed,onMounted} from 'vue'
 import {api,clearSession} from '../lib/auth.js'
 import {auth,ui,S,FM,resetDoc} from '../store.js'
+import {exportDocx} from '../lib/docx.js'
 import Paper from './Paper.vue'
 
-const items=ref([]),tokens=ref({today:0,yesterday:0,week:0,budget:0,left:null}),busy=ref(false),err=ref(''),selected=ref(null)
+const items=ref([]),tokens=ref({today:0,yesterday:0,week:0,budget:0,left:null}),busy=ref(false),err=ref(''),selected=ref(null),dlBusy=ref(false),dlErr=ref('')
+async function download(){
+  dlBusy.value=true;dlErr.value=''
+  try{await exportDocx()}catch(e){dlErr.value=e.message}
+  dlBusy.value=false
+}
 let saved=null
 const load=async()=>{busy.value=true;err.value='';try{const d=await api('/api/history');items.value=d.items;tokens.value=d.tokens||tokens.value}catch(e){err.value=e.message}busy.value=false}
 const fmt=n=>Number(n||0).toLocaleString('id-ID')
@@ -19,7 +25,7 @@ const when=t=>new Date(t).toLocaleString('id-ID',{timeZone:'Asia/Jakarta',dateSt
 function open(r){
   saved={S:JSON.parse(JSON.stringify(S)),FM:{...FM}}
   for(const k of Object.keys(S))delete S[k]
-  Object.assign(S,JSON.parse(JSON.stringify(r.doc||{})))
+  Object.assign(S,{type:'laprak',c:{},topic:'',soal:[],sec:{},useLogo:false,logo:null,logoCm:3},JSON.parse(JSON.stringify(r.doc||{})))
   if(r.fm){for(const k of Object.keys(FM))delete FM[k];Object.assign(FM,r.fm)}
   selected.value=r
 }
@@ -86,9 +92,11 @@ function logout(){
     <template v-else>
       <div class="flex flex-wrap items-center gap-3 mb-5 print:hidden">
         <button type="button" class="btn" @click="close">Kembali ke daftar</button>
+        <button type="button" class="btn-pri" :disabled="dlBusy" @click="download">{{dlBusy?'Menyiapkan…':'Unduh DOCX'}}</button>
         <b>{{selected.user}} · {{selected.type==='laprak'?'Laporan praktikum':'Makalah'}}</b>
         <span class="text-[13px] text-mute">{{when(selected.at)}} — pratinjau dari riwayat, edit tidak disimpan.</span>
       </div>
+      <p v-if="dlErr" role="alert" class="text-[13px] text-err mb-3">{{dlErr}}</p>
       <Paper :scale="0.6"/>
     </template>
   </main>

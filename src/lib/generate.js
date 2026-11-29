@@ -9,7 +9,7 @@ function skeleton(){
 const txt=v=>Array.isArray(v)?v.join('\n'):String(v??'')
 function snapshot(){
   const d=JSON.parse(JSON.stringify({type:S.type,c:S.c,topic:S.topic,soal:S.soal,sec:S.sec,useLogo:S.useLogo,logo:S.logo,logoCm:S.logoCm}))
-  if(JSON.stringify(d).length>1e6){d.logo=null;d.soal.forEach(q=>q.imgs=[])} // shortcut: gambar besar tidak ikut tersimpan di riwayat
+  if(JSON.stringify(d).length>2e5){d.logo=null;d.soal.forEach(q=>q.imgs=[])} // shortcut: gambar besar tidak ikut tersimpan di riwayat
   return d
 }
 
