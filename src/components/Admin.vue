@@ -4,14 +4,15 @@ import {api,clearSession} from '../lib/auth.js'
 import {auth,ui,S,FM} from '../store.js'
 import Paper from './Paper.vue'
 
-const items=ref([]),busy=ref(false),err=ref(''),selected=ref(null)
+const items=ref([]),tokens=ref({today:0,yesterday:0,week:0,budget:0,left:null}),busy=ref(false),err=ref(''),selected=ref(null)
 let saved=null
-const load=async()=>{busy.value=true;err.value='';try{items.value=(await api('/api/history')).items}catch(e){err.value=e.message}busy.value=false}
+const load=async()=>{busy.value=true;err.value='';try{const d=await api('/api/history');items.value=d.items;tokens.value=d.tokens||tokens.value}catch(e){err.value=e.message}busy.value=false}
+const fmt=n=>Number(n||0).toLocaleString('id-ID')
 onMounted(load)
 const stats=computed(()=>({
   total:items.value.length,
   users:new Set(items.value.map(r=>r.user)).size,
-  recent:items.value.filter(r=>Date.now()-r.at<86400000).length
+  recent:items.value.filter(r=>r.done&&Date.now()-r.doneAt<86400000).length
 }))
 const when=t=>new Date(t).toLocaleString('id-ID',{timeZone:'Asia/Jakarta',dateStyle:'medium',timeStyle:'short'})
 
@@ -30,7 +31,7 @@ function close(){
 }
 function back(){close();ui.view='app'}
 function logout(){
-  close();clearSession();auth.name='';auth.admin=false;ui.step=0;ui.max=0;ui.done=false;ui.view='app'
+  close();clearSession();auth.name='';auth.admin=false;ui.step=0;ui.max=0;ui.done=false;ui.genId='';ui.view='app'
 }
 </script>
 <template>
@@ -55,20 +56,28 @@ function logout(){
       <div class="grid grid-cols-3 gap-3 mb-6">
         <div class="bg-white border border-line rounded-sm p-4"><b class="block text-2xl">{{stats.total}}</b><span class="text-[13px] text-mute">Dokumen tercatat</span></div>
         <div class="bg-white border border-line rounded-sm p-4"><b class="block text-2xl">{{stats.users}}</b><span class="text-[13px] text-mute">Pembuat unik</span></div>
-        <div class="bg-white border border-line rounded-sm p-4"><b class="block text-2xl">{{stats.recent}}</b><span class="text-[13px] text-mute">24 jam terakhir</span></div>
+        <div class="bg-white border border-line rounded-sm p-4"><b class="block text-2xl">{{stats.recent}}</b><span class="text-[13px] text-mute">Selesai 24 jam</span></div>
+      </div>
+      <h2 class="text-[13px] text-mute mb-2">Pemakaian token (WIB)</h2>
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6">
+        <div class="bg-white border border-line rounded-sm p-4"><b class="block text-2xl">{{fmt(tokens.today)}}</b><span class="text-[13px] text-mute">Hari ini</span></div>
+        <div class="bg-white border border-line rounded-sm p-4"><b class="block text-2xl">{{fmt(tokens.yesterday)}}</b><span class="text-[13px] text-mute">Kemarin</span></div>
+        <div class="bg-white border border-line rounded-sm p-4"><b class="block text-2xl">{{fmt(tokens.week)}}</b><span class="text-[13px] text-mute">7 hari terakhir</span></div>
+        <div class="bg-white border border-line rounded-sm p-4"><b class="block text-2xl">{{tokens.left===null?'—':fmt(tokens.left)}}</b><span class="text-[13px] text-mute">Sisa budget harian{{tokens.budget?' / '+fmt(tokens.budget):''}}</span></div>
       </div>
       <div class="bg-white border border-line rounded-sm overflow-x-auto">
         <table class="w-full text-[13px] text-left">
-          <thead class="text-mute border-b border-line"><tr><th class="p-3">Waktu (WIB)</th><th class="p-3">User</th><th class="p-3">Jenis</th><th class="p-3">Topik</th><th class="p-3"></th></tr></thead>
+          <thead class="text-mute border-b border-line"><tr><th class="p-3">Waktu (WIB)</th><th class="p-3">User</th><th class="p-3">Jenis</th><th class="p-3">Topik</th><th class="p-3">Status</th><th class="p-3"></th></tr></thead>
           <tbody>
             <tr v-for="r in items" :key="r.id" class="border-b border-line last:border-0">
               <td class="p-3 whitespace-nowrap text-mute">{{when(r.at)}}</td>
               <td class="p-3">{{r.user}}</td>
               <td class="p-3">{{r.type==='laprak'?'Laprak':'Makalah'}}</td>
               <td class="p-3">{{r.topic||'-'}}</td>
+              <td class="p-3"><span :class="r.done?'text-ink':'text-mute'">{{r.done?'Selesai':'Belum diunduh'}}</span></td>
               <td class="p-3"><button type="button" class="lnk" @click="open(r)">Lihat</button></td>
             </tr>
-            <tr v-if="!items.length"><td colspan="5" class="p-6 text-center text-mute">Belum ada dokumen yang tersimpan.</td></tr>
+            <tr v-if="!items.length"><td colspan="6" class="p-6 text-center text-mute">Belum ada dokumen yang tersimpan.</td></tr>
           </tbody>
         </table>
       </div>

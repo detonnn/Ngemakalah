@@ -5,9 +5,14 @@ import {model} from '../lib/model.js'
 import Ed from './Ed.vue'
 const props=defineProps({scale:{type:Number,default:1},coverOnly:Boolean})
 const blocks=computed(()=>model())
+const pages=computed(()=>{
+  const out=[];let cur=null
+  for(const b of blocks.value){if(b.pb||!cur){cur=[];out.push(cur)}cur.push(b)}
+  return out
+})
 const L=computed(()=>S.type==='laprak')
 const F=k=>S.c[k]||`[${LBL[k]}]`
-const sty=computed(()=>({'--ff':`"${FM.font}",${FONTS.find(f=>f[0]===FM.font)?.[1]||'serif'}`,'--fs':FM.size+'pt','--code':FM.code+'pt','--lh':FM.line,'--af':FM.after+'pt','--ind':FM.indent+'cm','--al':FM.align,width:PAPER[FM.paper].cm+'cm',zoom:props.scale,padding:`${FM.mt}cm ${FM.mr}cm ${FM.mb}cm ${FM.ml}cm`}))
+const sty=computed(()=>({'--ff':`"${FM.font}",${FONTS.find(f=>f[0]===FM.font)?.[1]||'serif'}`,'--fs':FM.size+'pt','--code':FM.code+'pt','--lh':FM.line,'--af':FM.after+'pt','--ind':FM.indent+'cm','--al':FM.align,'--ph':PAPER[FM.paper].h+'cm',width:PAPER[FM.paper].cm+'cm',zoom:props.scale,padding:`${FM.mt}cm ${FM.mr}cm ${FM.mb}cm ${FM.ml}cm`}))
 const setP=(b,v)=>{if(b.k)S.sec[b.k]=v;else S.soal[b.i].t=v}
 </script>
 <template>
@@ -30,7 +35,8 @@ const setP=(b,v)=>{if(b.k)S.sec[b.k]=v;else S.soal[b.i].t=v}
       <p class="t u" :class="{ph:!S.c.univ}">{{F('univ')}}</p>
       <p class="t u" :class="{ph:!S.c.tahun}">Tahun {{F('tahun')}}</p>
     </section>
-    <template v-if="!coverOnly"><template v-for="(b,n) in blocks" :key="n">
+  </div>
+  <template v-if="!coverOnly"><div v-for="(pg,pi) in pages" :key="pi" class="paper" :style="sty"><template v-for="(b,n) in pg" :key="n">
       <h2 v-if="b.t==='c'" class="c" :class="{pb:b.pb}">{{b.x}}</h2>
       <h3 v-else-if="b.t==='h1'" class="h1">{{b.x}}</h3>
       <h4 v-else-if="b.t==='h2'" class="h2">{{b.x}}</h4>
@@ -41,6 +47,6 @@ const setP=(b,v)=>{if(b.k)S.sec[b.k]=v;else S.soal[b.i].t=v}
       <pre v-else-if="b.t==='code'">{{b.x}}</pre>
       <figure v-else-if="b.t==='img'"><img :src="b.src" :alt="'Gambar '+b.n"><figcaption>Gambar {{b.n}}. {{b.cap}}</figcaption></figure>
       <Ed v-else-if="b.t==='p'" :model-value="b.x" :ph="b.ph||'Klik untuk menulis'" @update:model-value="setP(b,$event)"/>
-    </template></template>
-  </div></div>
+    </template></div></template>
+  </div>
 </template>

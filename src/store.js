@@ -13,8 +13,8 @@ export const PRESETS={
   contoh:{font:'Times New Roman',size:12,code:9,line:1.08,after:6,align:'justify',indent:1.27,mt:3,mb:3,ml:4,mr:3,paper:'Letter',pageNum:'br',numFrom:'cover'}
 }
 export const FM=reactive({...PRESETS.umum})
-export const PAPER={A4:{cm:21,tw:[11906,16838],css:'A4'},Letter:{cm:21.59,tw:[12240,15840],css:'letter'}}
+export const PAPER={A4:{cm:21,h:29.7,tw:[11906,16838],css:'A4'},Letter:{cm:21.59,h:27.94,tw:[12240,15840],css:'letter'}}
 
-export const ui=reactive({step:0,max:0,intro:false,done:false,gen:false,msg:'',err:false,view:'app'})
+export const ui=reactive({step:0,max:0,intro:false,done:false,genId:'',gen:false,zoom:typeof window!=='undefined'&&window.innerWidth<640?0.5:1,msg:'',err:false,view:'app'})
 export const auth=reactive({ready:false,name:'',admin:false})
 export const go=n=>{ui.step=n;ui.max=Math.max(ui.max,n);window.scrollTo(0,0)}

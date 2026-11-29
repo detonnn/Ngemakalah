@@ -24,12 +24,12 @@ const STEPS=['Jenis','Sampul','Topik','Soal','Format','Hasil']
 const comps=[StepPick,StepCover,StepTopic,StepSoal,StepFormat,StepResult]
 const canNext=computed(()=>ui.step!==2||!!S.topic.trim())
 function next(){
-  if(ui.step===4){const first=!ui.done;ui.done=true;go(5);if(first)runGen()}
+  if(ui.step===4){go(5);if(!ui.done)runGen()}
   else go(ui.step+1)
 }
 function switchAccount(){
   clearSession();auth.name='';auth.admin=false
-  ui.view='app';ui.step=0;ui.max=0;ui.done=false
+  ui.view='app';ui.step=0;ui.max=0;ui.done=false;ui.genId=''
 }
 const ps=document.createElement('style');document.head.append(ps)
 watchEffect(()=>{const n=`{content:counter(page);font-family:"${FM.font}";font-size:${FM.size}pt}`,z='{content:none}'
@@ -66,7 +66,7 @@ watchEffect(()=>{const n=`{content:counter(page);font-family:"${FM.font}";font-s
           </div>
           <p v-if="ui.step===2&&!canNext" class="text-[13px] text-mute mt-2">Isi topik dulu untuk lanjut.</p>
         </section>
-        <aside v-if="ui.step!==5" class="hidden lg:block sticky top-20 self-start max-h-[calc(100vh-7rem)] overflow-y-auto"><Paper :scale="0.5" :cover-only="ui.step===1"/></aside>
+        <aside v-if="ui.step!==5" class="block lg:sticky lg:top-20 lg:self-start lg:max-h-[calc(100vh-7rem)] overflow-y-auto"><Paper :scale="0.5" :cover-only="ui.step===1"/></aside>
       </div>
     </main>
   </Transition>

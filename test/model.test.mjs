@@ -21,3 +21,11 @@ test('nomor halaman mulai ulang di isi kalau diatur demikian', () => {
   assert.equal(toc[0].page,'')
   assert.equal(toc.find(e=>e.x===S.topic).page,1)
 })
+
+test('setiap bab mulai di halaman baru', () => {
+  S.type='makalah'; S.topic='Topik uji'
+  S.soal=[{id:1,j:'Sub bab',d:'',code:'',imgs:[],t:'Isi'}]
+  FM.numFrom='cover'
+  assert.deepEqual(model().filter(b=>b.pb).map(b=>b.x),
+    ['Kata Pengantar','Daftar Isi','BAB I PENDAHULUAN','BAB II PEMBAHASAN','BAB III PENUTUP','DAFTAR PUSTAKA'])
+})

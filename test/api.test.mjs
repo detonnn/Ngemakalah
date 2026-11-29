@@ -53,3 +53,54 @@ test('limit 24 jam per perangkat, admin lolos, history hanya admin', async () =>
   assert.equal(ok.statusCode,200)
   assert.deepEqual(data(ok).items.map(r=>r.topic),['C','A'])
 })
+
+test('selesai saat unduh tercatat di history dan mengunci kuota 24 jam', async () => {
+  global.fetch = async () => ({ok:true,json:async()=>({choices:[{message:{content:'{"sec":{},"soal":[]}'}}]})})
+  const admin = res(); await session(req('POST',{adminPassword:'secret'}),admin)
+  const at = data(admin).token
+  const genReq = (device,topic) => req('POST',{type:'makalah',topic,soal:[],user:'Rani',deviceId:device})
+
+  const gen = res(); await generate(genReq('dev-e','Topik E'),gen)
+  assert.equal(gen.statusCode,200)
+  const id = data(gen).id
+  assert.ok(id)
+
+  const asing = res(); await history(req('POST',{id,user:'Orang Lain',deviceId:'dev-e'}),asing)
+  assert.equal(asing.statusCode,403)
+
+  const done = res(); await history(req('POST',{id,user:'Rani',deviceId:'dev-e'}),done)
+  assert.equal(done.statusCode,200)
+
+  const rows = res(); await history(req('GET',{},at),rows)
+  assert.equal(data(rows).items.find(r=>r.id===id).done,true)
+
+  const lagi = res(); await generate(genReq('dev-baru','Topik F'),lagi)
+  assert.equal(lagi.statusCode,429)
+})
+
+test('generate gagal melepaskan kuota', async () => {
+  global.fetch = async () => ({ok:false,text:async()=>'groq error'})
+  const fail = res(); await generate(req('POST',{type:'makalah',topic:'G',soal:[],user:'Dewi',deviceId:'dev-f'}),fail)
+  assert.equal(fail.statusCode,502)
+
+  global.fetch = async () => ({ok:true,json:async()=>({choices:[{message:{content:'{"sec":{},"soal":[]}'}}]})})
+  const retry = res(); await generate(req('POST',{type:'makalah',topic:'G',soal:[],user:'Dewi',deviceId:'dev-f'}),retry)
+  assert.equal(retry.statusCode,200)
+})
+
+test('laporan token harian, 7 hari, dan sisa budget', async () => {
+  process.env.TOKEN_BUDGET_HARIAN = '1000'
+  global.fetch = async () => ({ok:true,json:async()=>({choices:[{message:{content:'{"sec":{},"soal":[]}'}}],usage:{total_tokens:120}})})
+  const admin = res(); await session(req('POST',{adminPassword:'secret'}),admin)
+  const at = data(admin).token
+  const gen = res(); await generate(req('POST',{type:'makalah',topic:'Token',soal:[],user:'TokenUser',deviceId:'dev-token'}),gen)
+  assert.equal(gen.statusCode,200)
+
+  const rows = res(); await history(req('GET',{},at),rows)
+  const d = data(rows)
+  assert.equal(d.items.find(r=>r.topic==='Token').tok,120)
+  assert.equal(d.tokens.today,120)
+  assert.equal(d.tokens.week,120)
+  assert.equal(d.tokens.budget,1000)
+  assert.equal(d.tokens.left,880)
+})

@@ -26,6 +26,7 @@ async function redis(...args) {
     if (cmd === 'LPUSH') { const v = memGet(k) || []; v.unshift(a); memSet(k, v); return v.length }
     if (cmd === 'LTRIM') { memSet(k, (memGet(k) || []).slice(a, b + 1)); return 'OK' }
     if (cmd === 'LRANGE') { const v = memGet(k) || []; return v.slice(a, b === -1 ? undefined : b + 1) }
+    if (cmd === 'LSET') { const v = memGet(k) || []; v[a] = b; memSet(k, v); return 'OK' }
     return null
   }
   const r = await fetch(process.env.UPSTASH_REDIS_REST_URL, {
@@ -46,6 +47,7 @@ export const del = k => redis('DEL', k)
 export const push = (k, v) => redis('LPUSH', k, v)
 export const trim = (k, a, b) => redis('LTRIM', k, a, b)
 export const range = (k, a, b) => redis('LRANGE', k, a, b)
+export const setAt = (k, i, v) => redis('LSET', k, i, v)
 export const sessionOf = req => (req.headers?.authorization || '').startsWith('Bearer ') ? req.headers.authorization.slice(7) : ''
 
 export async function body(req) {

@@ -20,11 +20,11 @@ export async function generate(){
       body:JSON.stringify({type:S.type,topic:S.topic,matkul:S.c.matkul||'',soal:S.soal.map(q=>({judul:q.j,deskripsi:q.d,code:q.code})),user:auth.name||localName(),deviceId:deviceId(),doc:snapshot(),fm:JSON.parse(JSON.stringify(FM))})})
     if(r.status===401){clearSession();auth.admin=false;return {ok:false,msg:'Sesi admin habis. Kamu kembali sebagai user.',blocked:true}}
     if(r.status===429){const d=await r.json().catch(()=>({}));const m=Math.max(1,Math.ceil((d.retryAfter||0)/60));return {ok:false,msg:`Sudah menyusun dokumen dalam 24 jam terakhir. Coba lagi dalam ${m} menit.`,blocked:true}}
-    if(!r.ok){const e=await r.json().catch(()=>({}));throw new Error(typeof e.error==='string'?e.error:`HTTP ${r.status}`)}
+    if(!r.ok){const e=await r.json().catch(()=>({}));return {ok:false,msg:'Gagal menyusun: '+(typeof e.error==='string'?e.error:`HTTP ${r.status}`),blocked:true}}
     const d=await r.json()
     for(const [k,v] of Object.entries(d.sec||{}))S.sec[k]=txt(v)
     ;(d.soal||[]).forEach((t,i)=>{if(S.soal[i])S.soal[i].t=txt(t)})
-    return {ok:true,msg:'Selesai. Klik teks di preview untuk mengedit, dan cek ulang daftar pustaka.'}
+    return {ok:true,id:d.id,msg:'Berhasil disusun. Unduh DOCX untuk menyelesaikan dan menyimpannya di riwayat admin.'}
   }catch(e){
     skeleton()
     return {ok:false,msg:`Gagal menyusun: ${String(e.message||e).slice(0,160)}. Baru kerangka tujuan yang terisi; sisanya tulis manual di preview.`}
@@ -33,5 +33,5 @@ export async function generate(){
 
 export async function runGen(){
   ui.gen=true;ui.msg='';ui.err=false
-  const r=await generate();ui.msg=r.msg;ui.err=!r.ok;ui.gen=false
+  const r=await generate();ui.msg=r.msg;ui.err=!r.ok;if(r.ok){ui.done=true;ui.genId=r.id}ui.gen=false
 }
