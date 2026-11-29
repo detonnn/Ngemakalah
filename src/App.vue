@@ -1,7 +1,10 @@
 <script setup>
-import {computed,watchEffect} from 'vue'
-import {S,FM,PAPER,ui,go} from './store.js'
+import {computed,watchEffect,onMounted} from 'vue'
+import {S,FM,PAPER,ui,auth,go} from './store.js'
+import {api,clearSession,getToken,localName} from './lib/auth.js'
 import {runGen} from './lib/generate.js'
+import Login from './components/Login.vue'
+import Admin from './components/Admin.vue'
 import StepPick from './components/StepPick.vue'
 import StepCover from './components/StepCover.vue'
 import StepTopic from './components/StepTopic.vue'
@@ -9,6 +12,14 @@ import StepSoal from './components/StepSoal.vue'
 import StepFormat from './components/StepFormat.vue'
 import StepResult from './components/StepResult.vue'
 import Paper from './components/Paper.vue'
+onMounted(async()=>{
+  if(getToken()){
+    try{const me=await api('/api/session');auth.name=me.name;auth.admin=me.admin}
+    catch{clearSession()}
+  }
+  if(!auth.name){auth.name=localName();auth.admin=false}
+  auth.ready=true
+})
 const STEPS=['Jenis','Sampul','Topik','Soal','Format','Hasil']
 const comps=[StepPick,StepCover,StepTopic,StepSoal,StepFormat,StepResult]
 const canNext=computed(()=>ui.step!==2||!!S.topic.trim())
@@ -22,9 +33,14 @@ watchEffect(()=>{const n=`{content:counter(page);font-family:"${FM.font}";font-s
 </script>
 <template>
 <div class="min-h-screen bg-page text-ink">
+  <p v-if="!auth.ready" class="p-10 text-center text-mute">Memuat…</p>
+  <Login v-else-if="!auth.name"/>
+  <Admin v-else-if="ui.view==='admin'"/>
+  <template v-else>
   <header v-if="ui.step>0" class="print:hidden sticky top-0 z-10 bg-page/90 backdrop-blur border-b border-line">
     <div class="mx-auto max-w-6xl px-4 py-3 flex items-center justify-between gap-4">
       <button type="button" class="wordmark text-xl" @click="go(0)">ngemakalah</button>
+      <button v-if="auth.admin" type="button" class="lnk text-[13px] whitespace-nowrap" @click="ui.view='admin'">Dashboard admin</button>
       <nav aria-label="Langkah" class="flex gap-1 overflow-x-auto text-[13px]">
         <button v-for="(s,i) in STEPS" :key="s" type="button" :disabled="i>ui.max" :aria-current="i===ui.step?'step':undefined" @click="go(i)"
           class="px-2.5 py-1.5 rounded-sm whitespace-nowrap disabled:text-mute disabled:opacity-60 disabled:cursor-default"
@@ -49,5 +65,6 @@ watchEffect(()=>{const n=`{content:counter(page);font-family:"${FM.font}";font-s
       </div>
     </main>
   </Transition>
+  </template>
 </div>
 </template>

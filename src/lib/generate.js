@@ -1,4 +1,5 @@
-import {S,ui} from '../store.js'
+import {S,FM,ui,auth} from '../store.js'
+import {clearSession,getToken,deviceId,localName} from './auth.js'
 
 function skeleton(){
   const t=S.topic.trim(),L=S.type==='laprak'
@@ -6,11 +7,19 @@ function skeleton(){
   if(!L)S.sec.rumusan=`Apa yang dimaksud dengan ${t}?`
 }
 const txt=v=>Array.isArray(v)?v.join('\n'):String(v??'')
+function snapshot(){
+  const d=JSON.parse(JSON.stringify({type:S.type,c:S.c,topic:S.topic,soal:S.soal,sec:S.sec,useLogo:S.useLogo,logo:S.logo,logoCm:S.logoCm}))
+  if(JSON.stringify(d).length>1e6){d.logo=null;d.soal.forEach(q=>q.imgs=[])} // shortcut: gambar besar tidak ikut tersimpan di riwayat
+  return d
+}
 
 // Kontrak: POST /api/generate -> {sec:{tujuan,teori,...}, soal:["penjelasan", ...]}
 export async function generate(){
   try{
-    const r=await fetch('/api/generate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({type:S.type,topic:S.topic,matkul:S.c.matkul||'',soal:S.soal.map(q=>({judul:q.j,deskripsi:q.d,code:q.code}))})})
+    const r=await fetch('/api/generate',{method:'POST',headers:{'Content-Type':'application/json',...(getToken()?{Authorization:'Bearer '+getToken()}:{})},
+      body:JSON.stringify({type:S.type,topic:S.topic,matkul:S.c.matkul||'',soal:S.soal.map(q=>({judul:q.j,deskripsi:q.d,code:q.code})),user:auth.name||localName(),deviceId:deviceId(),doc:snapshot(),fm:JSON.parse(JSON.stringify(FM))})})
+    if(r.status===401){clearSession();auth.admin=false;return {ok:false,msg:'Sesi admin habis. Kamu kembali sebagai user.',blocked:true}}
+    if(r.status===429){const d=await r.json().catch(()=>({}));const m=Math.max(1,Math.ceil((d.retryAfter||0)/60));return {ok:false,msg:`Sudah menyusun dokumen dalam 24 jam terakhir. Coba lagi dalam ${m} menit.`,blocked:true}}
     if(!r.ok)throw new Error(r.status)
     const d=await r.json()
     for(const [k,v] of Object.entries(d.sec||{}))S.sec[k]=txt(v)

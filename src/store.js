@@ -15,5 +15,6 @@ export const PRESETS={
 export const FM=reactive({...PRESETS.umum})
 export const PAPER={A4:{cm:21,tw:[11906,16838],css:'A4'},Letter:{cm:21.59,tw:[12240,15840],css:'letter'}}
 
-export const ui=reactive({step:0,max:0,intro:false,done:false,gen:false,msg:'',err:false})
+export const ui=reactive({step:0,max:0,intro:false,done:false,gen:false,msg:'',err:false,view:'app'})
+export const auth=reactive({ready:false,name:'',admin:false})
 export const go=n=>{ui.step=n;ui.max=Math.max(ui.max,n);window.scrollTo(0,0)}
