@@ -37,7 +37,7 @@ Balas HANYA JSON: {"sec":{${keys}},"soal":[...]}. Semua nilai berupa string.
 Daftar pustaka: satu referensi per baris, hanya buku/sumber yang benar-ada dan kamu yakin; kalau ragu, kosongkan.
 Input: ${JSON.stringify(soal)}`
   try{
-    const r=await fetch('https://api.groq.com/openai/v1/chat/completions',{method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${key}`},body:JSON.stringify({model:'llama-3.3-70b-versatile',response_format:{type:'json_object'},messages:[{role:'user',content:prompt}]})})
+    const r=await fetch('https://api.groq.com/openai/v1/chat/completions',{method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${key}`},body:JSON.stringify({model:'openai/gpt-oss-120b',response_format:{type:'json_object'},messages:[{role:'user',content:prompt}]})})
     if(!r.ok)return send(res,502,{error:await r.text()})
     const d=JSON.parse((await r.json()).choices[0].message.content)
     await push('history',JSON.stringify({id:randomUUID(),at:Date.now(),user:sess.n,admin:!!sess.a,type,topic,matkul,doc,fm}))

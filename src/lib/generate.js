@@ -20,14 +20,14 @@ export async function generate(){
       body:JSON.stringify({type:S.type,topic:S.topic,matkul:S.c.matkul||'',soal:S.soal.map(q=>({judul:q.j,deskripsi:q.d,code:q.code})),user:auth.name||localName(),deviceId:deviceId(),doc:snapshot(),fm:JSON.parse(JSON.stringify(FM))})})
     if(r.status===401){clearSession();auth.admin=false;return {ok:false,msg:'Sesi admin habis. Kamu kembali sebagai user.',blocked:true}}
     if(r.status===429){const d=await r.json().catch(()=>({}));const m=Math.max(1,Math.ceil((d.retryAfter||0)/60));return {ok:false,msg:`Sudah menyusun dokumen dalam 24 jam terakhir. Coba lagi dalam ${m} menit.`,blocked:true}}
-    if(!r.ok)throw new Error(r.status)
+    if(!r.ok){const e=await r.json().catch(()=>({}));throw new Error(typeof e.error==='string'?e.error:`HTTP ${r.status}`)}
     const d=await r.json()
     for(const [k,v] of Object.entries(d.sec||{}))S.sec[k]=txt(v)
     ;(d.soal||[]).forEach((t,i)=>{if(S.soal[i])S.soal[i].t=txt(t)})
     return {ok:true,msg:'Selesai. Klik teks di preview untuk mengedit, dan cek ulang daftar pustaka.'}
-  }catch{
+  }catch(e){
     skeleton()
-    return {ok:false,msg:'API AI belum tersambung (/api/generate). Baru kerangka tujuan yang terisi; sisanya tulis manual di preview.'}
+    return {ok:false,msg:`Gagal menyusun: ${String(e.message||e).slice(0,160)}. Baru kerangka tujuan yang terisi; sisanya tulis manual di preview.`}
   }
 }
 
