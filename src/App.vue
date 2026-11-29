@@ -1,0 +1,53 @@
+<script setup>
+import {computed,watchEffect} from 'vue'
+import {S,FM,PAPER,ui,go} from './store.js'
+import {runGen} from './lib/generate.js'
+import StepPick from './components/StepPick.vue'
+import StepCover from './components/StepCover.vue'
+import StepTopic from './components/StepTopic.vue'
+import StepSoal from './components/StepSoal.vue'
+import StepFormat from './components/StepFormat.vue'
+import StepResult from './components/StepResult.vue'
+import Paper from './components/Paper.vue'
+const STEPS=['Jenis','Sampul','Topik','Soal','Format','Hasil']
+const comps=[StepPick,StepCover,StepTopic,StepSoal,StepFormat,StepResult]
+const canNext=computed(()=>ui.step!==2||!!S.topic.trim())
+function next(){
+  if(ui.step===4){const first=!ui.done;ui.done=true;go(5);if(first)runGen()}
+  else go(ui.step+1)
+}
+const ps=document.createElement('style');document.head.append(ps)
+watchEffect(()=>{const n=`{content:counter(page);font-family:"${FM.font}";font-size:${FM.size}pt}`,z='{content:none}'
+  ps.textContent=`@page{size:${PAPER[FM.paper].css};margin:${FM.mt}cm ${FM.mr}cm ${FM.mb}cm ${FM.ml}cm;@bottom-center${FM.pageNum==='bc'?n:z}@bottom-right${FM.pageNum==='br'?n:z}}`})
+</script>
+<template>
+<div class="min-h-screen bg-page text-ink">
+  <header v-if="ui.step>0" class="print:hidden sticky top-0 z-10 bg-page/90 backdrop-blur border-b border-line">
+    <div class="mx-auto max-w-6xl px-4 py-3 flex items-center justify-between gap-4">
+      <button type="button" class="wordmark text-xl" @click="go(0)">ngemakalah</button>
+      <nav aria-label="Langkah" class="flex gap-1 overflow-x-auto text-[13px]">
+        <button v-for="(s,i) in STEPS" :key="s" type="button" :disabled="i>ui.max" :aria-current="i===ui.step?'step':undefined" @click="go(i)"
+          class="px-2.5 py-1.5 rounded-sm whitespace-nowrap disabled:text-mute disabled:opacity-60 disabled:cursor-default"
+          :class="i===ui.step?'bg-ink text-white':'hover:bg-black/5'">{{i+1}}. {{s}}</button>
+      </nav>
+    </div>
+  </header>
+  <Transition name="step" mode="out-in">
+    <StepPick v-if="ui.step===0"/>
+    <main v-else :key="ui.step" class="mx-auto max-w-6xl px-4 py-8 print:p-0 print:max-w-none">
+      <div :class="ui.step===5?'':'grid gap-10 lg:grid-cols-[minmax(0,1fr)_420px]'">
+        <section class="min-w-0" :class="ui.step===5?'':'max-w-xl'">
+          <component :is="comps[ui.step]"/>
+          <div v-if="ui.step!==5" class="flex flex-wrap gap-2 mt-8">
+            <button type="button" class="btn" @click="go(ui.step-1)">Kembali</button>
+            <button type="button" class="btn-pri" :disabled="!canNext" @click="next">{{ui.step===4?(ui.done?'Lihat hasil':'Susun dokumen'):'Lanjut'}}</button>
+            <button v-if="ui.done&&ui.step<4" type="button" class="btn" @click="go(5)">Ke hasil</button>
+          </div>
+          <p v-if="ui.step===2&&!canNext" class="text-[13px] text-mute mt-2">Isi topik dulu untuk lanjut.</p>
+        </section>
+        <aside v-if="ui.step!==5" class="hidden lg:block sticky top-20 self-start max-h-[calc(100vh-7rem)] overflow-y-auto"><Paper :scale="0.5" :cover-only="ui.step===1"/></aside>
+      </div>
+    </main>
+  </Transition>
+</div>
+</template>
