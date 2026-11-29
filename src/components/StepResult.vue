@@ -19,7 +19,7 @@ function regen(){if(confirm('Isi yang sudah kamu edit di kertas akan ditimpa. La
       <button type="button" class="btn" :disabled="ui.gen" @click="regen">Susun ulang isi</button>
     </div>
     <p role="status" aria-live="polite" class="text-[13px] mt-2 min-h-5" :class="(ui.err||err)?'text-err':'text-mute'">{{ui.gen?'Menyusun isi…':(err||ui.msg)}}</p>
-    <p class="text-[13px] text-mute">PDF lewat dialog cetak: pilih "Simpan sebagai PDF" dan matikan "Headers and footers". Daftar isi belum bernomor halaman.</p>
+    <p class="text-[13px] text-mute">PDF lewat dialog cetak: pilih "Simpan sebagai PDF" dan matikan "Headers and footers". Nomor daftar isi mengikuti page break tiap bab — cek ulang kalau isi sangat panjang.</p>
   </div>
   <Paper/>
 </div></template>

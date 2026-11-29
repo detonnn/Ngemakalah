@@ -37,6 +37,7 @@ const setP=(b,v)=>{if(b.k)S.sec[b.k]=v;else S.soal[b.i].t=v}
       <p v-else-if="b.t==='b'" class="lead"><b>{{b.x}}</b></p>
       <div v-else-if="b.t==='s'" class="s" :style="b.al==='r'?'text-align:right':'text-align:var(--al)'">{{b.x}}</div>
       <div v-else-if="b.t==='r'" class="r">{{b.x}}</div>
+      <div v-else-if="b.t==='toc'" class="toc"><span>{{b.x}}</span><span class="dots"></span><span>{{b.page}}</span></div>
       <pre v-else-if="b.t==='code'">{{b.x}}</pre>
       <figure v-else-if="b.t==='img'"><img :src="b.src" :alt="'Gambar '+b.n"><figcaption>Gambar {{b.n}}. {{b.cap}}</figcaption></figure>
       <Ed v-else-if="b.t==='p'" :model-value="b.x" :ph="b.ph||'Klik untuk menulis'" @update:model-value="setP(b,$event)"/>

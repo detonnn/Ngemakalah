@@ -1,0 +1,23 @@
+import {test} from 'node:test'
+import assert from 'node:assert/strict'
+import {S,FM} from '../src/store.js'
+import {model} from '../src/lib/model.js'
+
+test('daftar isi memuat judul, titik, dan nomor halaman', () => {
+  S.type='makalah'; S.topic='Topik uji'
+  S.soal=[{id:1,j:'Sub bab',d:'',code:'',imgs:[],t:'Isi'}]
+  FM.numFrom='cover'
+  const toc=model().filter(b=>b.t==='toc')
+  assert.deepEqual(toc.slice(0,2).map(e=>[e.x,e.page]),[['Kata Pengantar',1],['Daftar Isi',2]])
+  assert.equal(toc.find(e=>e.x==='BAB I PENDAHULUAN').page,3)
+  assert.equal(toc.find(e=>e.x==='BAB II PEMBAHASAN').page,4)
+})
+
+test('nomor halaman mulai ulang di isi kalau diatur demikian', () => {
+  S.type='laprak'; S.topic='Praktikum uji'
+  S.soal=[]
+  FM.numFrom='isi'
+  const toc=model().filter(b=>b.t==='toc')
+  assert.equal(toc[0].page,'')
+  assert.equal(toc.find(e=>e.x===S.topic).page,1)
+})

@@ -1,10 +1,10 @@
-import {S,tgl} from '../store.js'
+import {S,FM,tgl} from '../store.js'
 export const pengantar=()=>{const k=S.type=='laprak'?'laporan praktikum':'makalah';return `Puji syukur kehadirat Tuhan Yang Maha Esa atas rahmat dan karunia-Nya, sehingga penulis dapat menyelesaikan ${k} ini dengan baik. ${S.type=='laprak'?'Laporan ini disusun sebagai dokumentasi dan pertanggungjawaban atas pelaksanaan praktikum.':'Makalah ini disusun untuk memenuhi tugas mata kuliah.'}\n\nPenulis mengucapkan terima kasih kepada dosen pengampu dan semua pihak yang telah membantu dalam penyusunannya.\n\nPenulis menyadari bahwa ${k} ini masih memiliki kekurangan. Kritik dan saran yang membangun sangat diharapkan.`};
 
 /* Model dokumen tunggal: dipakai preview dan DOCX */
 export function model(){
-  const L=S.type=='laprak',s=S.sec,B=[],F=[],imgs=[];let g=0;
-  const H=(a,t,x,toc=1,pb=0)=>a.push({t,x,toc,pb});
+  const L=S.type=='laprak',s=S.sec,B=[],F=[],imgs=[];let g=0,page=0;
+  const H=(a,t,x,toc=1,pb=0)=>{if(pb)page++;a.push({t,x,toc,pb,page})};
   const P=(a,k,ph,m)=>a.push({t:'p',x:s[k]??(k=='pengantar'?pengantar():''),k,ph,m});
   if(L){
     H(B,'c',S.topic||'[Pertemuan dan topik]',1,1);
@@ -34,12 +34,20 @@ export function model(){
     H(B,'h2','3.2 Saran');P(B,'saran','Saran');
     H(B,'c','DAFTAR PUSTAKA',1,1);P(B,'pustaka','Satu baris satu referensi','ref');
   }
-  B[0].body=true;const heads=B.filter(b=>b.toc&&b.x).map(b=>b.x);
+  B[0].body=true;
+  const restart=FM.numFrom==='isi',front=2+(g?1:0);
+  B.forEach(b=>b.page+=restart?0:front);
+
+  page=0;
   H(F,'c','Kata Pengantar',0,1);P(F,'pengantar','Kata pengantar');
   F.push({t:'s',x:`${S.c.kota||'[Kota]'}, ${tgl()}\n\n${S.c.nama||'[Nama]'}`,al:'r'});
   H(F,'c','Daftar Isi',0,1);
-  ['Kata Pengantar','Daftar Isi',...(g?['Daftar Gambar']:[]),...heads].forEach(x=>F.push({t:'r',x}));
+  [
+    {x:'Kata Pengantar',page:restart?'':1},
+    {x:'Daftar Isi',page:restart?'':2},
+    ...(g?[{x:'Daftar Gambar',page:restart?'':3}]:[]),
+    ...B.filter(b=>b.toc&&b.x).map(b=>({x:b.x,page:b.page}))
+  ].forEach(e=>F.push({t:'toc',x:e.x,page:e.page}));
   if(g){H(F,'c','Daftar Gambar',0,1);imgs.forEach(r=>F.push(r))}
   return F.concat(B);
 }
-

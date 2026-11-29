@@ -19,6 +19,8 @@
 .paper .h1,.paper .h2{margin:.9em 0 .3em}
 .paper .s,.paper .r,.paper .lead{margin:0 0 var(--af);white-space:pre-wrap}
 .paper .s{text-align:var(--al)}.paper .r{margin-bottom:.2em}
+.paper .toc{display:flex;align-items:baseline;gap:.35em;white-space:nowrap;margin:0 0 var(--af)}
+.paper .toc .dots{flex:1;min-width:1em;border-bottom:1px dotted #000;transform:translateY(-.22em)}
 .paper .p{min-height:1.5em;text-indent:var(--ind);outline:none;margin:0 0 var(--af);text-align:var(--al);white-space:pre-wrap}
 .paper .p:empty::before{content:attr(data-ph);color:#8a8a8a}
 .paper .p:focus{background:#f3f6ff}
