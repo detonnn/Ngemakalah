@@ -14,6 +14,8 @@ export const PRESETS={
 }
 export const FM=reactive({...PRESETS.umum})
 export const PAPER={A4:{cm:21,h:29.7,tw:[11906,16838],css:'A4'},Letter:{cm:21.59,h:27.94,tw:[12240,15840],css:'letter'}}
+const DS=JSON.parse(JSON.stringify(S)),DF={...FM}
+export const resetDoc=()=>{for(const k of Object.keys(S))delete S[k];Object.assign(S,JSON.parse(JSON.stringify(DS)));for(const k of Object.keys(FM))delete FM[k];Object.assign(FM,DF)}
 
 export const ui=reactive({step:0,max:0,intro:false,done:false,genId:'',gen:false,zoom:typeof window!=='undefined'&&window.innerWidth<640?0.5:1,msg:'',err:false,view:'app'})
 export const auth=reactive({ready:false,name:'',admin:false})

@@ -1,5 +1,5 @@
 import {S,FM,ui,auth} from '../store.js'
-import {clearSession,getToken,deviceId,localName} from './auth.js'
+import {clearSession,ensureSession} from './auth.js'
 
 function skeleton(){
   const t=S.topic.trim(),L=S.type==='laprak'
@@ -16,9 +16,11 @@ function snapshot(){
 // Kontrak: POST /api/generate -> {sec:{tujuan,teori,...}, soal:["penjelasan", ...]}
 export async function generate(){
   try{
-    const r=await fetch('/api/generate',{method:'POST',headers:{'Content-Type':'application/json',...(getToken()?{Authorization:'Bearer '+getToken()}:{})},
-      body:JSON.stringify({type:S.type,topic:S.topic,matkul:S.c.matkul||'',soal:S.soal.map(q=>({judul:q.j,deskripsi:q.d,code:q.code})),user:auth.name||localName(),deviceId:deviceId(),doc:snapshot(),fm:JSON.parse(JSON.stringify(FM))})})
-    if(r.status===401){clearSession();auth.admin=false;return {ok:false,msg:'Sesi admin habis. Kamu kembali sebagai user.',blocked:true}}
+    const token=await ensureSession()
+    if(!token)return {ok:false,msg:'Isi nama dulu.',blocked:true}
+    const r=await fetch('/api/generate',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},
+      body:JSON.stringify({type:S.type,topic:S.topic,matkul:S.c.matkul||'',soal:S.soal.map(q=>({judul:q.j,deskripsi:q.d,code:q.code})),doc:snapshot(),fm:JSON.parse(JSON.stringify(FM))})})
+    if(r.status===401){clearSession();auth.name='';auth.admin=false;ui.view='app';return {ok:false,msg:'Sesi habis. Silakan masuk lagi.',blocked:true}}
     if(r.status===429){const d=await r.json().catch(()=>({}));const m=Math.max(1,Math.ceil((d.retryAfter||0)/60));return {ok:false,msg:`Sudah menyusun dokumen dalam 24 jam terakhir. Coba lagi dalam ${m} menit.`,blocked:true}}
     if(!r.ok){const e=await r.json().catch(()=>({}));return {ok:false,msg:'Gagal menyusun: '+(typeof e.error==='string'?e.error:`HTTP ${r.status}`),blocked:true}}
     const d=await r.json()
@@ -26,8 +28,8 @@ export async function generate(){
     ;(d.soal||[]).forEach((t,i)=>{if(S.soal[i])S.soal[i].t=txt(t)})
     return {ok:true,id:d.id,msg:'Berhasil disusun. Unduh DOCX untuk menyelesaikan dan menyimpannya di riwayat admin.'}
   }catch(e){
-    skeleton()
-    return {ok:false,msg:`Gagal menyusun: ${String(e.message||e).slice(0,160)}. Baru kerangka tujuan yang terisi; sisanya tulis manual di preview.`}
+    if(!ui.done)skeleton()
+    return {ok:false,msg:`Gagal menyusun: ${String(e.message||e).slice(0,160)}. ${ui.done?'Hasil sebelumnya tetap dipakai.':'Baru kerangka tujuan yang terisi; sisanya tulis manual di preview.'}`}
   }
 }
 

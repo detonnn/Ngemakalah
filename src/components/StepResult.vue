@@ -1,8 +1,8 @@
 <script setup>
 import {ref} from 'vue'
-import {ui,auth} from '../store.js'
+import {ui} from '../store.js'
 import {runGen} from '../lib/generate.js'
-import {api,localName,deviceId} from '../lib/auth.js'
+import {api} from '../lib/auth.js'
 import {exportDocx} from '../lib/docx.js'
 import Paper from './Paper.vue'
 const dlBusy=ref(false),err=ref('')
@@ -12,8 +12,8 @@ async function dl(){
   dlBusy.value=true;err.value=''
   try{
     await exportDocx()
-    await api('/api/history',{method:'POST',body:{id:ui.genId,user:auth.name||localName(),deviceId:deviceId()}})
-    ui.msg='Selesai dan tercatat di dashboard admin.'
+    if(ui.genId)await api('/api/history',{method:'POST',body:{id:ui.genId}})
+    ui.msg=ui.genId?'Selesai dan tercatat di dashboard admin.':'Dokumen terunduh.'
   }catch(e){err.value='Gagal menyelesaikan: '+e.message}
   dlBusy.value=false
 }

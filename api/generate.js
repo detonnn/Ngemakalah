@@ -7,18 +7,11 @@ export default async function handler(req,res){
   if(req.method!=='POST')return send(res,405,{error:'Method tidak didukung'})
 
   const token=sessionOf(req)
-  let sess=null
-  if(token){
-    const raw=await get('sess:'+token)
-    if(!raw)return send(res,401,{error:'Sesi admin berakhir. Silakan masuk lagi.'})
-    sess=JSON.parse(raw)
-  }
+  if(!token)return send(res,401,{error:'Belum masuk. Isi nama dulu.'})
+  const raw=await get('sess:'+token)
+  if(!raw)return send(res,401,{error:'Sesi berakhir. Silakan masuk lagi.'})
+  const sess=JSON.parse(raw)
   const b=await body(req)
-  if(!sess){
-    const n=String(b.user||'').trim().slice(0,40),d=String(b.deviceId||'').slice(0,100)
-    if(!n||!d)return send(res,401,{error:'Isi nama dulu.'})
-    sess={n,d,a:false}
-  }
   const {type,topic,matkul,soal=[],doc=null,fm=null}=b
   const key=process.env.GROQ_API_KEY
   if(!key)return send(res,500,{error:'GROQ_API_KEY belum diset'})
@@ -27,11 +20,20 @@ export default async function handler(req,res){
   const dev=sess.d||token,uname=String(sess.n||'').toLowerCase()
   const limits=sess.a?[]:['limit:'+dev,'limit:u:'+uname]
   const locks=sess.a?[]:['limit:done:'+dev,'limit:done:u:'+uname]
-  const release=()=>Promise.all(limits.map(k=>del(k)))
-  for(const k of [...locks,...limits]){
-    if(await get(k))return send(res,429,{error:'Sudah menyusun dokumen dalam 24 jam terakhir.',retryAfter:await ttl(k)})
+  const release=ks=>Promise.all(ks.map(k=>del(k).catch(()=>{})))
+  let held=[]
+  try{
+    for(const k of [...locks,...limits]){
+      if(await get(k)){await release(held);return send(res,429,{error:'Sudah menyusun dokumen dalam 24 jam terakhir.',retryAfter:await ttl(k)})}
+    }
+    for(const k of limits){
+      if(await set(k,String(Date.now()),86400,true)!=='OK'){await release(held);return send(res,429,{error:'Sudah menyusun dokumen dalam 24 jam terakhir.',retryAfter:await ttl(k)})}
+      held.push(k)
+    }
+  }catch(e){
+    await release(held)
+    return send(res,502,{error:'Gagal menyiapkan kuota: '+String(e.message||e).slice(0,160)})
   }
-  for(const k of limits)await set(k,String(Date.now()),86400,true)
   let sukses=false
 
   const laprak=type==='laprak'
@@ -43,7 +45,7 @@ Daftar pustaka: satu referensi per baris, hanya buku/sumber yang benar-ada dan k
 Input: ${JSON.stringify(soal)}`
   try{
     const r=await fetch('https://api.groq.com/openai/v1/chat/completions',{method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${key}`},body:JSON.stringify({model:'openai/gpt-oss-120b',response_format:{type:'json_object'},messages:[{role:'user',content:prompt}]})})
-    if(!r.ok){const e=await r.text();await release();return send(res,502,{error:e})}
+    if(!r.ok){const e=await r.text();await release(held);return send(res,502,{error:String(e).slice(0,160)})}
     const g=await r.json()
     const d=JSON.parse(g.choices[0].message.content)
     const id=randomUUID()
@@ -52,7 +54,7 @@ Input: ${JSON.stringify(soal)}`
     sukses=true
     send(res,200,{...d,id})
   }catch(e){
-    if(!sukses)await release()
+    if(!sukses)await release(held)
     send(res,502,{error:'Respons AI bukan JSON valid: '+e.message})
   }
 }

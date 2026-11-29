@@ -16,7 +16,11 @@ function submit(){
   }
   const n=name.value.trim()
   if(!n){err.value='Isi nama dulu.';return}
-  saveName(n);auth.name=n;auth.admin=false;ui.view='app'
+  busy.value=true
+  api('/api/session',{method:'POST',body:{name:n,deviceId:deviceId()}})
+    .then(d=>{saveSession(d);saveName(n);auth.name=d.name;auth.admin=false;ui.view='app'})
+    .catch(e=>{err.value=e.message})
+    .finally(()=>{busy.value=false})
 }
 </script>
 <template>

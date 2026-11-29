@@ -1,7 +1,7 @@
 <script setup>
 import {computed,watchEffect,onMounted} from 'vue'
-import {S,FM,PAPER,ui,auth,go} from './store.js'
-import {api,clearSession,getToken,localName} from './lib/auth.js'
+import {S,FM,PAPER,ui,auth,go,resetDoc} from './store.js'
+import {api,clearSession,getToken} from './lib/auth.js'
 import {runGen} from './lib/generate.js'
 import Login from './components/Login.vue'
 import Admin from './components/Admin.vue'
@@ -17,7 +17,7 @@ onMounted(async()=>{
     try{const me=await api('/api/session');auth.name=me.name;auth.admin=me.admin}
     catch{clearSession()}
   }
-  if(!auth.name){auth.name=localName();auth.admin=false}
+  if(!getToken()){auth.name='';auth.admin=false}
   auth.ready=true
 })
 const STEPS=['Jenis','Sampul','Topik','Soal','Format','Hasil']
@@ -28,7 +28,8 @@ function next(){
   else go(ui.step+1)
 }
 function switchAccount(){
-  clearSession();auth.name='';auth.admin=false
+  api('/api/session',{method:'DELETE'}).catch(()=>{})
+  clearSession();auth.name='';auth.admin=false;resetDoc()
   ui.view='app';ui.step=0;ui.max=0;ui.done=false;ui.genId=''
 }
 const ps=document.createElement('style');document.head.append(ps)

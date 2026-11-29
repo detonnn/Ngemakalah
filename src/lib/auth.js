@@ -11,6 +11,14 @@ export function deviceId(){
   return d
 }
 export const authHeader=()=>getToken()?{Authorization:'Bearer '+getToken()}:{}
+export async function ensureSession(){
+  if(getToken())return getToken()
+  const name=localName()
+  if(!name)return ''
+  const d=await api('/api/session',{method:'POST',body:{name,deviceId:deviceId()}})
+  saveSession(d)
+  return d.token
+}
 
 export async function api(path,{method='GET',body}={}){
   const headers={...authHeader()}

@@ -1,7 +1,7 @@
 <script setup>
 import {ref,computed,onMounted} from 'vue'
 import {api,clearSession} from '../lib/auth.js'
-import {auth,ui,S,FM} from '../store.js'
+import {auth,ui,S,FM,resetDoc} from '../store.js'
 import Paper from './Paper.vue'
 
 const items=ref([]),tokens=ref({today:0,yesterday:0,week:0,budget:0,left:null}),busy=ref(false),err=ref(''),selected=ref(null)
@@ -31,7 +31,7 @@ function close(){
 }
 function back(){close();ui.view='app'}
 function logout(){
-  close();clearSession();auth.name='';auth.admin=false;ui.step=0;ui.max=0;ui.done=false;ui.genId='';ui.view='app'
+  close();resetDoc();api('/api/session',{method:'DELETE'}).catch(()=>{});clearSession();auth.name='';auth.admin=false;ui.step=0;ui.max=0;ui.done=false;ui.genId='';ui.view='app'
 }
 </script>
 <template>

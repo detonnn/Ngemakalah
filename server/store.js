@@ -52,10 +52,10 @@ export const sessionOf = req => (req.headers?.authorization || '').startsWith('B
 
 export async function body(req) {
   try {
-    if (req.body !== undefined && req.body !== null) return typeof req.body === 'string' ? JSON.parse(req.body) : req.body
-    let s = ''
-    for await (const c of req) s += c
-    return s ? JSON.parse(s) : {}
+    let v
+    if (req.body !== undefined && req.body !== null) v = typeof req.body === 'string' ? JSON.parse(req.body) : req.body
+    else { let s = ''; for await (const c of req) s += c; v = s ? JSON.parse(s) : {} }
+    return v && typeof v === 'object' && !Array.isArray(v) ? v : {}
   } catch { return {} }
 }
 
