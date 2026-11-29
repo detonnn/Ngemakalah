@@ -27,6 +27,10 @@ function next(){
   if(ui.step===4){const first=!ui.done;ui.done=true;go(5);if(first)runGen()}
   else go(ui.step+1)
 }
+function switchAccount(){
+  clearSession();auth.name='';auth.admin=false
+  ui.view='app';ui.step=0;ui.max=0;ui.done=false
+}
 const ps=document.createElement('style');document.head.append(ps)
 watchEffect(()=>{const n=`{content:counter(page);font-family:"${FM.font}";font-size:${FM.size}pt}`,z='{content:none}'
   ps.textContent=`@page{size:${PAPER[FM.paper].css};margin:${FM.mt}cm ${FM.mr}cm ${FM.mb}cm ${FM.ml}cm;@bottom-center${FM.pageNum==='bc'?n:z}@bottom-right${FM.pageNum==='br'?n:z}}`})
@@ -37,6 +41,7 @@ watchEffect(()=>{const n=`{content:counter(page);font-family:"${FM.font}";font-s
   <Login v-else-if="!auth.name"/>
   <Admin v-else-if="ui.view==='admin'"/>
   <template v-else>
+  <button type="button" class="fixed bottom-4 right-4 z-20 print:hidden text-[13px] bg-white border border-line rounded-sm px-3 py-2 shadow-sm" @click="switchAccount">Ganti akun</button>
   <header v-if="ui.step>0" class="print:hidden sticky top-0 z-10 bg-page/90 backdrop-blur border-b border-line">
     <div class="mx-auto max-w-6xl px-4 py-3 flex items-center justify-between gap-4">
       <button type="button" class="wordmark text-xl" @click="go(0)">ngemakalah</button>
