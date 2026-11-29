@@ -7,11 +7,11 @@ const pwd=ref(''),adminMode=ref(false),busy=ref(false),err=ref('')
 function submit(){
   err.value=''
   if(adminMode.value){
-    busy=true
+    busy.value=true
     api('/api/session',{method:'POST',body:{adminPassword:pwd.value}})
       .then(d=>{saveSession(d);auth.name=d.name;auth.admin=d.admin;ui.view='admin'})
       .catch(e=>{err.value=e.message})
-      .finally(()=>{busy=false})
+      .finally(()=>{busy.value=false})
     return
   }
   const n=name.value.trim()

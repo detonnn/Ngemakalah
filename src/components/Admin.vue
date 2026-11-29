@@ -6,7 +6,7 @@ import Paper from './Paper.vue'
 
 const items=ref([]),busy=ref(false),err=ref(''),selected=ref(null)
 let saved=null
-const load=async()=>{busy=true;err.value='';try{items.value=(await api('/api/history')).items}catch(e){err.value=e.message}busy=false}
+const load=async()=>{busy.value=true;err.value='';try{items.value=(await api('/api/history')).items}catch(e){err.value=e.message}busy.value=false}
 onMounted(load)
 const stats=computed(()=>({
   total:items.value.length,
